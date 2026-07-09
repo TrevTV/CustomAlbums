@@ -1,6 +1,8 @@
 using CustomAlbums.Managers;
 using CustomAlbums.Patches;
 using CustomAlbums.Utilities;
+using HarmonyLib;
+using Il2CppAssets.Scripts.PeroTools.Platforms.Steam;
 using MelonLoader;
 using MelonLoader.Utils;
 
@@ -21,6 +23,13 @@ public class Main : MelonMod
 
         var cacheDir = Path.Combine(MelonEnvironment.UserDataDirectory, "CustomAlbums", "Cache");
         if (Directory.Exists(cacheDir)) Directory.Delete(cacheDir, true);
+
+        // if not Android (presumably PC), hook into Steam's ISync module
+        if (MelonUtils.CurrentPlatform != MelonPlatformAttribute.CompatiblePlatforms.ANDROID)
+        {
+            // separate method to avoid loading SteamSync on Android, which would cause an exception
+            PatchSteamSync();
+        }
 
         ModSettings.Register();
         AssetPatch.AttachHook();
@@ -47,5 +56,19 @@ public class Main : MelonMod
         base.OnDeinitializeMelon();
         var cacheDir = Path.Combine(MelonEnvironment.UserDataDirectory, "CustomAlbums", "Cache");
         if (Directory.Exists(cacheDir)) Directory.Delete(cacheDir, true);
+    }
+
+    private void PatchSteamSync()
+    {
+        HarmonyInstance.Patch(
+            typeof(SteamSync).GetMethod(nameof(SteamSync.SaveLocal)),
+            AccessTools.Method(typeof(SavePatch.SaveLocalPatch), "Prefix").ToNewHarmonyMethod(),
+            AccessTools.Method(typeof(SavePatch.SaveLocalPatch), "Postfix").ToNewHarmonyMethod());
+
+
+        HarmonyInstance.Patch(
+            typeof(SteamSync).GetMethod(nameof(SteamSync.LoadLocal)),
+            null,
+            AccessTools.Method(typeof(SavePatch.LoadLocalPatch), "Postfix").ToNewHarmonyMethod());
     }
 }
