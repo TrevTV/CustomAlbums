@@ -1,11 +1,12 @@
-using System.Diagnostics;
-using System.IO.Compression;
 using CustomAlbums.Data;
 using CustomAlbums.ModExtensions;
 using CustomAlbums.Utilities;
 using Il2CppAssets.Scripts.PeroTools.Commons;
 using Il2CppAssets.Scripts.PeroTools.GeneralLocalization;
 using Il2CppPeroTools2.Resources;
+using MelonLoader.Utils;
+using System.Diagnostics;
+using System.IO.Compression;
 using UnityEngine;
 using Logger = CustomAlbums.Utilities.Logger;
 
@@ -14,9 +15,9 @@ namespace CustomAlbums.Managers;
 public static class AlbumManager
 {
     public const int Uid = 999;
-    public const string SearchPath = "Custom_Albums";
     public const string SearchPattern = "*.mdm";
     public const string PackSearchPattern = "*.mdp";
+    public static readonly string SearchPath = Path.Combine(MelonEnvironment.MelonBaseDirectory, "Custom_Albums");
     public static readonly string JsonName = $"ALBUM{Uid + 1}";
     public static readonly string MusicPackage = $"music_package_{Uid}";
 
