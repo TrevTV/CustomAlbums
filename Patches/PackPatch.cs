@@ -12,8 +12,8 @@ internal class PackPatch
 {
     private static readonly Logger Logger = new(nameof(PackPatch));
 
-    [HarmonyPatch(typeof(LongSongNameController), nameof(LongSongNameController.Refresh), typeof(string), typeof(bool),
-        typeof(float))]
+    [HarmonyPatch(typeof(LongSongNameController), nameof(LongSongNameController.Refresh), typeof(Il2CppSystem.String),
+        typeof(Il2CppSystem.Boolean), typeof(Il2CppSystem.Single))]
     internal class RefreshPatch
     {
         private static void SetColor(string colorHex, LongSongNameController instance)
@@ -24,14 +24,14 @@ internal class PackPatch
             if (instance.m_TxtSimpleName != null) instance.m_TxtSimpleName.color = fixedColor;
         }
 
-        private static void Prefix(ref string text, ref Pack __state)
+        private static void Prefix(ref Il2CppSystem.String text, ref Pack __state)
         {
-            var currentUid = DataHelper.selectedMusicUid;
+            string currentUid = DataHelper.selectedMusicUid;
             if (currentUid == null || !currentUid.StartsWith($"{AlbumManager.Uid}-") ||
-                text != AlbumManager.GetCustomAlbumsTitle()) return;
+                (string)text != AlbumManager.GetCustomAlbumsTitle()) return;
 
             __state = PackManager.GetPackFromUid(currentUid);
-            text = __state?.Title ?? text;
+            if (__state?.Title != null) text = __state.Title;
         }
 
         private static void Postfix(ref Pack __state, LongSongNameController __instance)

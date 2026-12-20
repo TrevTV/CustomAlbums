@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using CustomAlbums.Data;
 using CustomAlbums.Managers;
 using CustomAlbums.Utilities;
@@ -321,7 +321,7 @@ internal static class BmsLoader
 
         if (NoteData.Count == 0) InitNoteData();
         MusicDataManager.Clear();
-        _delay = 0;
+        _delay = default;
 
         var noteData = bms.GetNoteData();
         Logger.Msg("Got note data");
@@ -336,12 +336,15 @@ internal static class BmsLoader
         ProcessGeminis();
 
         // Process the delay for each MusicData
-        foreach (var mData in MusicDataManager.Data)
+        // MusicData is a struct in v2, so write each one back
+        for (var i = 0; i < MusicDataManager.Data.Count; i++)
         {
+            var mData = MusicDataManager.Data[i];
             mData.tick -= _delay;
             mData.showTick = Decimal.Round(mData.tick - mData.dt, 2);
             if (mData.isLongPressType)
-                mData.endIndex -= (int)(_delay / (Decimal)0.001f);
+                mData.endIndex -= (_delay / 0.001f.ToIl2CppDecimal()).ToInt();
+            MusicDataManager.Set(i, mData);
         }
 
         // Transmute the MusicData to a new StageInfo object
@@ -360,12 +363,12 @@ internal static class BmsLoader
 
     private static void InitNoteData()
     {
-        foreach (var nData in SingletonScriptableObject<NoteDataMananger>.instance.noteDatas)
+        foreach (var nData in SingletonScriptableObject<NoteDataMananger>.instance.noteDatas.Enumerate())
         {
             NoteData.TryAdd(nData.uid, nData);
             NoteData.TryAdd(Bms.GetNoteDataKey(nData.ibms_id, nData.pathway, nData.speed, nData.scene), nData);
 
-            if (nData.GetNoteType() != NoteType.None || string.IsNullOrEmpty(nData.boss_action) ||
+            if (!nData.GetNoteType().Is(NoteType.None) || string.IsNullOrEmpty(nData.boss_action) ||
                 nData.boss_action == "0") continue;
 
             BossData.TryAdd(nData.scene, new Dictionary<string, NoteConfigData>());
@@ -386,7 +389,7 @@ internal static class BmsLoader
             }
 
             var configData = note.ToMusicConfigData();
-            if (configData.time < 0) continue;
+            if (configData.time < 0.ToIl2CppDecimal()) continue;
 
             // Create a new note for each configData
             var newNote = Interop.CreateTypeValue<MusicData>();
@@ -405,10 +408,10 @@ internal static class BmsLoader
             if (!newNote.isLongPressStart) continue;
 
             // Calculate the index in which the hold note ends
-            var endIndex = (int)(Decimal.Round(
+            var endIndex = (Decimal.Round(
                 newNote.tick + newNote.configData.length - newNote.noteData.left_great_range -
                 newNote.noteData.left_perfect_range,
-                3) / (Decimal)0.001f);
+                3) / 0.001f.ToIl2CppDecimal()).ToInt();
 
             for (var i = 1; i <= newNote.longPressCount; i++)
             {
@@ -416,12 +419,12 @@ internal static class BmsLoader
                 holdTick.objId = noteId++;
                 holdTick.tick = i == newNote.longPressCount
                     ? newNote.tick + newNote.configData.length
-                    : newNote.tick + (Decimal)0.1f * i;
+                    : newNote.tick + 0.1f.ToIl2CppDecimal() * i.ToIl2CppDecimal();
                 holdTick.configData = newNote.configData;
 
                 // ACTUALLY REQUIRED TO WORK
                 var dataCopy = holdTick.configData;
-                dataCopy.length = 0;
+                dataCopy.length = default;
                 holdTick.configData = dataCopy;
 
                 holdTick.isLongPressing = i != newNote.longPressCount;
@@ -454,12 +457,12 @@ internal static class BmsLoader
 
             if (finalNote.isBossNote)
             {
-                var startDelay = Decimal.Round((Decimal)GetStartDelay(finalNote.noteData.prefab_name), 3);
-                var duration = (Decimal)GetAnimationDuration(scene, finalNote.noteData.boss_action);
+                var startDelay = Decimal.Round(GetStartDelay(finalNote.noteData.prefab_name).ToIl2CppDecimal(), 3);
+                var duration = GetAnimationDuration(scene, finalNote.noteData.boss_action).ToIl2CppDecimal();
                 tick += Decimal.Round(-startDelay + duration, 3);
             }
 
-            tick = Decimal.Round(tick + (Decimal)0.1f, 3);
+            tick = Decimal.Round(tick + 0.1f.ToIl2CppDecimal(), 3);
 
             var exitNoteData = BossData[scene]["out"];
 
@@ -479,42 +482,42 @@ internal static class BmsLoader
         }
 
         // Fix incorrect phase gears
-        NoteConfigData cachedGearConfig = null;
+        NoteConfigData? cachedGearConfig = null;
         var allNoteData = SingletonScriptableObject<NoteDataMananger>.instance.noteDatas;
 
         for (var i = 0; i < bossData.Count; i++)
         {
             var data = bossData[i];
 
-            if (data.noteData.GetNoteType() != NoteType.Block) continue;
+            if (!data.noteData.GetNoteType().Is(NoteType.Block)) continue;
 
             // Find the next boss animation that is not a gear
-            MusicData bossAnimAhead = null;
+            MusicData? bossAnimAhead = null;
             for (var j = i + 1; j < bossData.Count; j++)
             {
                 var dataAhead = bossData[j];
-                if (dataAhead.noteData.GetNoteType() == NoteType.Block) continue;
+                if (dataAhead.noteData.GetNoteType().Is(NoteType.Block)) continue;
 
                 bossAnimAhead = dataAhead;
                 break;
             }
 
-            var bossAnimBefore = i > 0 ? bossData[i - 1] : null;
+            MusicData? bossAnimBefore = i > 0 ? bossData[i - 1] : null;
 
             var aheadTime = bossAnimAhead?.configData.time ?? Decimal.MinValue;
             var beforeTime = bossAnimBefore?.configData.time ?? Decimal.MinValue;
 
-            var diffToAhead = Math.Abs((float)data.configData.time - (float)aheadTime);
-            var diffToBefore = Math.Abs((float)data.configData.time - (float)beforeTime);
+            var diffToAhead = Math.Abs(data.configData.time.ToFloat() - aheadTime.ToFloat());
+            var diffToBefore = Math.Abs(data.configData.time.ToFloat() - beforeTime.ToFloat());
             var ahead = diffToAhead < diffToBefore;
 
             var stateBehind = bossAnimBefore != null
-                ? AnimStatesRight[bossAnimBefore.noteData.boss_action]
+                ? AnimStatesRight[bossAnimBefore.Value.noteData.boss_action]
                 : BossState.OffScreen;
 
             var stateAhead = BossState.OffScreen;
             if (bossAnimAhead != null &&
-                AnimStatesLeft.TryGetValue(bossAnimAhead.noteData.boss_action, out var parsedState))
+                AnimStatesLeft.TryGetValue(bossAnimAhead.Value.noteData.boss_action, out var parsedState))
                 stateAhead = parsedState;
 
             var usedState = ahead ? stateAhead : stateBehind;
@@ -537,12 +540,12 @@ internal static class BmsLoader
 
             // Use cached gear config if it matches, otherwise search for a new one
             if (cachedGearConfig == null
-                || cachedGearConfig.ibms_id != data.noteData.ibms_id
-                || cachedGearConfig.pathway != data.noteData.pathway
-                || cachedGearConfig.scene != data.noteData.scene
-                || cachedGearConfig.speed != data.noteData.speed
-                || !cachedGearConfig.boss_action.StartsWith($"boss_far_atk_{phase}"))
-                foreach (var d in allNoteData)
+                || cachedGearConfig.Value.ibms_id != data.noteData.ibms_id
+                || cachedGearConfig.Value.pathway != data.noteData.pathway
+                || cachedGearConfig.Value.scene != data.noteData.scene
+                || cachedGearConfig.Value.speed != data.noteData.speed
+                || !((string)cachedGearConfig.Value.boss_action).StartsWith($"boss_far_atk_{phase}"))
+                foreach (var d in allNoteData.Enumerate())
                 {
                     if (d.ibms_id != data.noteData.ibms_id
                         || d.pathway != data.noteData.pathway
@@ -555,7 +558,7 @@ internal static class BmsLoader
                 }
 
             if (cachedGearConfig == null) continue;
-            var phaseGearConfig = cachedGearConfig;
+            var phaseGearConfig = cachedGearConfig.Value;
 
             var fixedConfigData = Interop.CreateTypeValue<MusicConfigData>();
             fixedConfigData.blood = data.configData.blood;
@@ -593,26 +596,26 @@ internal static class BmsLoader
 
                 var alignData = alignment == AnimAlignment.Right ? bossData[i] : bossData[i - 1];
 
-                var rightDelay = (Decimal)GetStartDelay(bossData[i].noteData.prefab_name);
-                var leftDelay = i == 0 ? 0 : (Decimal)GetStartDelay(bossData[i - 1].noteData.prefab_name);
+                var rightDelay = GetStartDelay(bossData[i].noteData.prefab_name).ToIl2CppDecimal();
+                var leftDelay = i == 0 ? default : GetStartDelay(bossData[i - 1].noteData.prefab_name).ToIl2CppDecimal();
                 var alignDelay = alignment == AnimAlignment.Left ? leftDelay : rightDelay;
 
-                var duration = (Decimal)GetAnimationDuration(scene, transfer);
+                var duration = GetAnimationDuration(scene, transfer).ToIl2CppDecimal();
 
                 var mConfig = Interop.CreateTypeValue<MusicConfigData>();
                 mConfig.note_uid = transferNoteData.uid;
-                mConfig.time = Decimal.Round(alignData.tick - alignDelay - duration * (int)alignment, 3);
+                mConfig.time = Decimal.Round(alignData.tick - alignDelay - duration * ((int)alignment).ToIl2CppDecimal(), 3);
 
                 var mData = Interop.CreateTypeValue<MusicData>();
                 mData.tick = mConfig.time;
                 mData.configData = mConfig;
                 mData.noteData = transferNoteData;
 
-                var tolerance = (Decimal)0.300f;
+                var tolerance = 0.300f.ToIl2CppDecimal();
                 var fits = alignment switch
                 {
-                    AnimAlignment.Left => mData.tick + duration < bossData[i].tick - rightDelay + tolerance,
-                    _ => i == 0 || mData.tick > bossData[i - 1].tick - leftDelay
+                    AnimAlignment.Left => (bool)(mData.tick + duration < bossData[i].tick - rightDelay + tolerance),
+                    _ => i == 0 || (bool)(mData.tick > bossData[i - 1].tick - leftDelay)
                 };
 
                 if (!fits)
@@ -647,13 +650,13 @@ internal static class BmsLoader
             if (!string.IsNullOrEmpty(mData.noteData.ibms_id))
             {
                 var type = mData.noteData.GetNoteType();
-                if (type == NoteType.SceneChange) sceneIndex = sceneInfo[mData.noteData.ibms_id];
+                if (type.Is(NoteType.SceneChange)) sceneIndex = sceneInfo.get_Item(mData.noteData.ibms_id);
 
-                var prefabName = mData.noteData.prefab_name;
+                string prefabName = mData.noteData.prefab_name;
                 if (!string.IsNullOrEmpty(prefabName))
                 {
                     // If not a pickup type, convert to most recent scene
-                    if (type != NoteType.Hp && type != NoteType.Music)
+                    if (!type.Is(NoteType.Hp) && !type.Is(NoteType.Music))
                     {
                         var prefix = prefabName[..2];
                         if (prefix is not "00" and not "em" and not "bo")
@@ -690,7 +693,8 @@ internal static class BmsLoader
 
     private static void ProcessGeminis()
     {
-        var geminiCache = new Dictionary<Decimal, List<MusicData>>();
+        // Keyed by double: v2's IEquatable bridge for Il2Cpp types breaks managed dictionaries (TypeLoadException)
+        var geminiCache = new Dictionary<double, List<MusicData>>();
 
         for (var i = 1; i < MusicDataManager.Data.Count; i++)
         {
@@ -698,10 +702,11 @@ internal static class BmsLoader
             mData.doubleIdx = -1;
             MusicDataManager.Set(i, mData);
 
-            if (mData.noteData.GetNoteType() != NoteType.Monster && mData.noteData.GetNoteType() != NoteType.Hide)
+            if (!mData.noteData.GetNoteType().Is(NoteType.Monster) && !mData.noteData.GetNoteType().Is(NoteType.Hide))
                 continue;
 
-            if (geminiCache.TryGetValue(mData.tick, out var geminiList))
+            var tickKey = (double)Decimal.ToDouble(mData.tick);
+            if (geminiCache.TryGetValue(tickKey, out var geminiList))
             {
                 var isNoteGemini = Bms.BmsIds[mData.noteData.ibms_id] == Bms.BmsId.Gemini;
                 var isTargetGemini = false;
@@ -719,9 +724,9 @@ internal static class BmsLoader
                 if (target.objId > 0)
                 {
                     mData.isDouble = isNoteGemini && isTargetGemini;
-                    mData.doubleIdx = target.objId;
+                    mData.doubleIdx = (short)target.objId;
                     target.isDouble = isNoteGemini && isTargetGemini;
-                    target.doubleIdx = mData.objId;
+                    target.doubleIdx = (short)mData.objId;
 
                     MusicDataManager.Set(mData.objId, mData);
                     MusicDataManager.Set(target.objId, target);
@@ -729,10 +734,10 @@ internal static class BmsLoader
             }
             else
             {
-                geminiCache[mData.tick] = new List<MusicData>();
+                geminiCache[tickKey] = new List<MusicData>();
             }
 
-            geminiCache[mData.tick].Add(mData);
+            geminiCache[tickKey].Add(mData);
         }
 
         Logger.Msg("Processed geminis!");

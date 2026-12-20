@@ -1,4 +1,5 @@
-﻿using System.Runtime.CompilerServices;
+﻿using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using CustomAlbums.Data;
 using CustomAlbums.Managers;
@@ -11,10 +12,10 @@ using Il2CppAssets.Scripts.GameCore.HostComponent;
 using Il2CppAssets.Scripts.GameCore.Managers;
 using Il2CppAssets.Scripts.PeroTools.Commons;
 using Il2CppAssets.Scripts.PeroTools.Nice.Interface;
-using Il2CppAssets.Scripts.PeroTools.Platforms.Steam;
 using Il2CppAssets.Scripts.Structs;
 using Il2CppAssets.Scripts.UI.Panels;
 using Il2CppInterop.Common;
+using Il2CppInterop.Runtime.InteropTypes;
 using MelonLoader;
 using MelonLoader.NativeUtils;
 using UnityEngine.UI;
@@ -108,7 +109,7 @@ internal static class SavePatch
         if (invokedHides == null || !invokedHides.ContainsKey(uid) || !hideBmsInfos.TryGetValue(uid, out var hideBms) ||
             hideBms == null) return selectedIndex;
 
-        return invokedHides[uid] && selectedIndex == hideBms.triggerDiff ? hideBms.m_HideDiff : selectedIndex;
+        return invokedHides.get_Item(uid) && selectedIndex == hideBms.triggerDiff ? hideBms.m_HideDiff : selectedIndex;
     }
 
     /// <summary>
@@ -126,7 +127,7 @@ internal static class SavePatch
 
         // Reset the panel to its default
         ClearAndRefreshPanels(__instance, forceReload);
-        __instance.designerLongNameController?.Refresh();
+        __instance.designerLongNameController?.Refresh(false);
 
         if (!ModSettings.SavingEnabled) return false;
 
@@ -165,18 +166,18 @@ internal static class SavePatch
     // TODO: Find a way to inject hidden and favorite charts without using vanilla save -- below are workarounds for quick release.
     private static void CleanCustomData()
     {
-        DataHelper.hides.RemoveAll((Il2CppSystem.Predicate<string>)(uid => uid.StartsWith($"{AlbumManager.Uid}-")));
+        DataHelper.hides.RemoveAll((Il2CppSystem.Predicate<Il2CppSystem.String>)(uid => ((string)uid).StartsWith($"{AlbumManager.Uid}-")));
         DataHelper.history.RemoveAll(
-            (Il2CppSystem.Predicate<string>)(uid => uid.StartsWith($"{AlbumManager.Uid}-")));
+            (Il2CppSystem.Predicate<Il2CppSystem.String>)(uid => ((string)uid).StartsWith($"{AlbumManager.Uid}-")));
         DataHelper.collections.RemoveAll(
-            (Il2CppSystem.Predicate<string>)(uid => uid.StartsWith($"{AlbumManager.Uid}-")));
+            (Il2CppSystem.Predicate<Il2CppSystem.String>)(uid => ((string)uid).StartsWith($"{AlbumManager.Uid}-")));
         DataHelper.highest.RemoveAll(
             (Il2CppSystem.Predicate<IData>)(data => data.GetUid().StartsWith($"{AlbumManager.Uid}-")));
 
         var keysToRemove = new List<string>();
 
-        foreach (var kvp in DataHelper.dicLevelConfig)
-            if (kvp.key.StartsWith("999"))
+        foreach (var kvp in DataHelper.dicLevelConfig.Enumerate())
+            if (((string)kvp.key).StartsWith("999"))
                 keysToRemove.Add(kvp.key);
 
         foreach (var key in keysToRemove)
@@ -234,7 +235,7 @@ internal static class SavePatch
         // If you are interested in what's happening here, check out AssetPatch
         var recordBattleArgsMethod = AccessTools.Method(typeof(AchievementManager),
             nameof(AchievementManager.RecordBattleArgs),
-            new[] { typeof(GlobalAchievementArgs).MakeByRefType(), typeof(bool) });
+            new[] { typeof(ByReference<GlobalAchievementArgs>), typeof(Il2CppSystem.Boolean) });
 
         if (recordBattleArgsMethod is null)
         {
@@ -243,8 +244,8 @@ internal static class SavePatch
             Environment.Exit(1);
         }
 
-        var recordBattleArgsPointer = *(IntPtr*)(IntPtr)Il2CppInteropUtils
-            .GetIl2CppMethodInfoPointerFieldForGeneratedMethod(recordBattleArgsMethod).GetValue(null)!;
+        var recordBattleArgsPointer = *(IntPtr*)(IntPtr)Il2CppInternalsAccess
+            .GetIl2CppMethodInfoPointerFieldForGeneratedMethod(recordBattleArgsMethod)!.GetValue(null)!;
 
         delegate* unmanaged[Cdecl]<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr> detourPointer = &RecordBattleArgsPatch;
 
@@ -259,9 +260,9 @@ internal static class SavePatch
     [HarmonyPatch(typeof(MusicInfo), nameof(MusicInfo.GetLevelDesignerStringByIndex))]
     internal class LevelDesignerPatch
     {
-        private static bool Prefix(MusicInfo __instance, ref string __result, int index)
+        private static bool Prefix(MusicInfo __instance, ref Il2CppSystem.String __result, Il2CppSystem.Int32 index)
         {
-            __result = index switch
+            string result = (int)index switch
             {
                 1 => __instance.m_MaskValue.TryGetValue("levelDesigner1", out var d1)
                     ? d1.ToString()
@@ -278,16 +279,14 @@ internal static class SavePatch
                 5 => __instance.m_MaskValue.TryGetValue("levelDesigner5", out var d5)
                     ? d5.ToString()
                     : __instance.levelDesigner5,
-                _ => throw new ArgumentOutOfRangeException(nameof(index), index, "The difficulty is not a valid index.")
+                _ => throw new ArgumentOutOfRangeException(nameof(index), (int)index, "The difficulty is not a valid index.")
             };
 
-            if (string.IsNullOrEmpty(__result) || __result == "?")
-                __result = __instance.m_MaskValue.TryGetValue("levelDesigner", out var d)
+            if (string.IsNullOrEmpty(result) || result == "?")
+                result = __instance.m_MaskValue.TryGetValue("levelDesigner", out var d)
                     ? d.ToString()
                     : __instance.levelDesigner;
-            if (!string.IsNullOrEmpty(__result)) return false;
-
-            __result = "?????";
+            __result = string.IsNullOrEmpty(result) ? "?????" : result;
             return false;
         }
     }
@@ -300,8 +299,9 @@ internal static class SavePatch
     {
         private static bool FirstRun = true;
 
-        private static bool Prefix(string uid, PnlRank __instance)
+        private static bool Prefix(Il2CppSystem.String uid, PnlRank __instance)
         {
+            string uidStr = uid;
             var repairingComp = __instance.repairing.GetComponent<Text>();
             if (FirstRun)
             {
@@ -310,11 +310,11 @@ internal static class SavePatch
             }
 
             // Check first run case when on a custom and HQ is not present
-            if (uid.StartsWith($"{AlbumManager.Uid}-") && _hqPresent == null && !HQPresent)
+            if (uidStr.StartsWith($"{AlbumManager.Uid}-") && _hqPresent == null && !HQPresent)
                 Logger.Warning("Headquarters is not installed! Custom chart leaderboards will not function.");
 
             // Vanilla chart or HQ present
-            if (!uid.StartsWith($"{AlbumManager.Uid}-") || HQPresent)
+            if (!uidStr.StartsWith($"{AlbumManager.Uid}-") || HQPresent)
             {
                 repairingComp.text = OriginalRepairingText;
                 return true;
@@ -327,10 +327,10 @@ internal static class SavePatch
         }
     }
 
-    [HarmonyPatch(typeof(DataHelper), nameof(DataHelper.CheckMusicUnlockMaster), typeof(MusicInfo), typeof(bool))]
+    [HarmonyPatch(typeof(DataHelper), nameof(DataHelper.CheckMusicUnlockMaster), typeof(MusicInfo), typeof(Il2CppSystem.Boolean))]
     internal class CheckUnlockMasterPatch
     {
-        private static bool Prefix(MusicInfo musicInfo, ref bool __result)
+        private static bool Prefix(MusicInfo musicInfo, ref Il2CppSystem.Boolean __result)
         {
             SaveData.Ability = Math.Max(SaveData.Ability, GlobalDataBase.dbUi.ability);
             var ability = GameAccountSystem.instance.IsLoggedIn() ? SaveData.Ability : 0;
@@ -343,7 +343,7 @@ internal static class SavePatch
             if (GlobalDataBase.dbUi.ability == 0 && ability != 0)
             {
                 Logger.Msg("Fixing bugged vanilla state for master lock");
-                var vanillaParse = musicInfo.difficulty3.TryParseAsInt(out var difficulty);
+                var vanillaParse = ((string)musicInfo.difficulty3).TryParseAsInt(out var difficulty);
                 var cond = !vanillaParse || ability >= difficulty;
                 __result = cond || DataHelper.unlockMasters.Contains(uid) ||
                            SaveData.UnlockedMasters.Contains(AlbumManager.GetAlbumNameFromUid(uid)) ||
@@ -355,7 +355,7 @@ internal static class SavePatch
             if (!uid.StartsWith($"{AlbumManager.Uid}-")) return true;
 
             // Non-bugged custom case
-            var successParse = musicInfo.difficulty3.TryParseAsInt(out var diffNum);
+            var successParse = ((string)musicInfo.difficulty3).TryParseAsInt(out var diffNum);
             var abilityConditionOrGimmick = !successParse || ability >= diffNum;
 
             __result = abilityConditionOrGimmick ||
@@ -445,12 +445,13 @@ internal static class SavePatch
     [HarmonyPatch(typeof(DBMusicTag), nameof(DBMusicTag.AddHistory))]
     internal class AddHistoryPatch
     {
-        private static bool Prefix(string musicUid)
+        private static bool Prefix(Il2CppSystem.String musicUid)
         {
-            if (!musicUid.StartsWith($"{AlbumManager.Uid}-")) return true;
+            string uid = musicUid;
+            if (!uid.StartsWith($"{AlbumManager.Uid}-")) return true;
             if (!ModSettings.SavingEnabled) return false;
 
-            var albumName = AlbumManager.GetAlbumNameFromUid(musicUid);
+            var albumName = AlbumManager.GetAlbumNameFromUid(uid);
 
             // Remove album from history if it exists
             SaveData.History.Remove(albumName);
@@ -466,9 +467,12 @@ internal static class SavePatch
     /// <summary>
     ///     Gets the score data of the custom chart and sends it to SaveManager for processing.
     /// </summary>
-    [HarmonyPatch(typeof(GameAccountSystem), nameof(GameAccountSystem.UploadScore))]
+    [HarmonyPatch]
     internal class UploadScorePatch
     {
+        private static MethodBase TargetMethod() =>
+            Il2CppExtensions.GetGeneratedMethod(typeof(GameAccountSystem), nameof(GameAccountSystem.UploadScore));
+
         private static void Postfix(SceneUploadResultData resData)
         {
             if (!resData.musicUid.StartsWith($"{AlbumManager.Uid}-")) return;
@@ -486,7 +490,7 @@ internal static class SavePatch
         private static void Postfix(PnlVictory __instance)
         {
             // Fix for DJMax scrolling text bug
-            if (__instance.m_CurControls.mainPnl.transform.parent.name is "Djmax")
+            if ((string)__instance.m_CurControls.mainPnl.transform.parent.name is "Djmax")
             {
                 var titleMask = __instance.m_CurControls.mainPnl.transform
                     .Find("PnlVictory_3D").Find("SongTittle").Find("ImgSongTittleMask");
@@ -585,10 +589,13 @@ internal static class SavePatch
         }
     }
 
-    [HarmonyPatch(typeof(GameAccountSystem), nameof(GameAccountSystem.OnSaveSelectCallback))]
+    [HarmonyPatch]
     internal class OnSaveSelectPatch
     {
-        private static void Prefix(ref bool isLocal)
+        private static MethodBase TargetMethod() =>
+            Il2CppExtensions.GetGeneratedMethod(typeof(GameAccountSystem), nameof(GameAccountSystem.OnSaveSelectCallback));
+
+        private static void Prefix(ref Il2CppSystem.Boolean isLocal)
         {
             if (!isLocal) return;
 
@@ -596,7 +603,7 @@ internal static class SavePatch
             CleanCustomData();
         }
 
-        private static void Postfix(ref bool isLocal)
+        private static void Postfix(ref Il2CppSystem.Boolean isLocal)
         {
             if (!ModSettings.SavingEnabled || !isLocal) return;
             InjectCustomData();

@@ -1,6 +1,8 @@
 ﻿using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using CustomAlbums.Utilities;
+using Il2CppInterop.Common;
 using Il2CppNewtonsoft.Json;
 using Decimal = Il2CppSystem.Decimal;
 using JsonSerializer = System.Text.Json.JsonSerializer;
@@ -41,7 +43,7 @@ public static class Json
         return array;
     }
 
-    public static T Il2CppJsonDeserialize<T>(string text)
+    public static T Il2CppJsonDeserialize<T>(string text) where T : IIl2CppType<T>, Il2CppSystem.IObject
     {
         return JsonConvert.DeserializeObject<T>(text);
     }
@@ -58,6 +60,6 @@ public static class Json
 
     public static Decimal GetValueAsIl2CppDecimal(this JsonNode node)
     {
-        return (Decimal)(float)node.GetValueAsDecimal();
+        return ((float)node.GetValueAsDecimal()).ToIl2CppDecimal();
     }
 }

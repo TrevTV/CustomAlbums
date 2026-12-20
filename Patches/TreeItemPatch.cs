@@ -12,7 +12,7 @@ internal class TreeItemPatch
     [HarmonyPatch(typeof(PnlMusicTagItem), nameof(PnlMusicTagItem.OnTagClicked))]
     internal class OnMusicTagClickedPatch
     {
-        private static void Prefix(int tagIndex, PnlMusicTagItem __instance)
+        private static void Prefix(Il2CppSystem.Int32 tagIndex, PnlMusicTagItem __instance)
         {
             // STUB
         }

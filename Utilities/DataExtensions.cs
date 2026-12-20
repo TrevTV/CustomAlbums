@@ -1,5 +1,6 @@
 ﻿using CustomAlbums.Data;
 using Il2CppAssets.Scripts.PeroTools.Nice.Interface;
+using CustomAlbums.Utilities;
 
 namespace CustomAlbums.Utilities;
 
@@ -12,8 +13,8 @@ internal static class DataExtensions
     /// <returns>The uid or an empty string if not found.</returns>
     public static string GetUid(this IData data)
     {
-        var uidField = data.fields["uid"];
-        return uidField == null ? string.Empty : uidField.GetResult<string>();
+        var uidField = data.fields.get_Item("uid");
+        return uidField == null ? string.Empty : VariableUtils.GetResult<Il2CppSystem.String>(uidField);
     }
 
     /// <summary>
@@ -30,7 +31,7 @@ internal static class DataExtensions
         var fullUid = $"{uid}_{difficulty}";
 
         // For loop doesn't work here
-        foreach (var data in dataList)
+        foreach (var data in dataList.Enumerate())
         {
             if (data.GetUid() == fullUid) return i;
 
@@ -52,7 +53,7 @@ internal static class DataExtensions
     {
         var fullUid = $"{uid}_{difficulty}";
 
-        foreach (var data in dataList)
+        foreach (var data in dataList.Enumerate())
             if (data.GetUid() == fullUid)
                 return data;
 
@@ -63,12 +64,12 @@ internal static class DataExtensions
     {
         return new ChartSave
         {
-            Evaluate = data.fields["evaluate"].GetResult<int>(),
-            Score = data.fields["score"].GetResult<int>(),
-            Combo = data.fields["combo"].GetResult<int>(),
-            Accuracy = data.fields["accuracy"].GetResult<float>(),
-            AccuracyStr = data.fields["accuracyStr"].GetResult<string>(),
-            Clear = data.fields["clear"].GetResult<float>()
+            Evaluate = VariableUtils.GetResult<Il2CppSystem.Int32>(data.fields.get_Item("evaluate")),
+            Score = VariableUtils.GetResult<Il2CppSystem.Int32>(data.fields.get_Item("score")),
+            Combo = VariableUtils.GetResult<Il2CppSystem.Int32>(data.fields.get_Item("combo")),
+            Accuracy = VariableUtils.GetResult<Il2CppSystem.Single>(data.fields.get_Item("accuracy")),
+            AccuracyStr = VariableUtils.GetResult<Il2CppSystem.String>(data.fields.get_Item("accuracyStr")),
+            Clear = VariableUtils.GetResult<Il2CppSystem.Single>(data.fields.get_Item("clear"))
         };
     }
 }

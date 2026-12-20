@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using CustomAlbums.Managers;
 using HarmonyLib;
+using Il2CppInterop.Common.Attributes;
 using Il2CppAssets.Scripts.Database;
 using Il2CppPeroPeroGames.DataStatistics;
 using UnityEngine;
@@ -18,9 +19,10 @@ internal class AnalyticsPatch
     [HarmonyPatch(typeof(ThinkingDataPeripheralHelper), nameof(ThinkingDataPeripheralHelper.CommonSendString))]
     internal class CommonSendStringPatch
     {
-        private static bool Prefix(string eventName, string propertyName, string info)
+        private static bool Prefix(Il2CppSystem.String eventName, Il2CppSystem.String propertyName,
+            Il2CppSystem.String info)
         {
-            var runCond = info != AlbumManager.Languages["ChineseS"];
+            var runCond = (string)info != AlbumManager.Languages["ChineseS"];
             if (!runCond) Logger.Msg("Blocked custom albums tag analytics.");
             return runCond;
         }
@@ -35,7 +37,7 @@ internal class AnalyticsPatch
         private static IEnumerable<MethodBase> TargetMethods()
         {
             return typeof(ThinkingDataBattleHelper).GetMethods(BindingFlags.Instance | BindingFlags.Public)
-                .Where(method => method.Name.StartsWith("Send"));
+                .Where(method => method.Name.StartsWith("Send") && method.GetCustomAttribute<Il2CppMethodAttribute>() != null);
         }
 
         private static bool Prefix()
@@ -53,7 +55,7 @@ internal class AnalyticsPatch
     [HarmonyPatch(typeof(ThinkingDataPeripheralHelper), nameof(ThinkingDataPeripheralHelper.PostToThinkingData))]
     internal class PostToThinkingDataPatch
     {
-        private static bool Prefix(string dataStatisticsEventDefinesName, MusicInfo musicInfo)
+        private static bool Prefix(Il2CppSystem.String dataStatisticsEventDefinesName, MusicInfo musicInfo)
         {
             var runCond = !musicInfo.uid.StartsWith($"{AlbumManager.Uid}-");
             if (!runCond) Logger.Msg("Blocked thinking data post of custom chart.");
@@ -68,7 +70,7 @@ internal class AnalyticsPatch
         nameof(ThinkingDataPeripheralHelper.SendFavoriteMusicBehavior))]
     internal class SendFavoriteMusicBehaviorPatch
     {
-        private static bool Prefix(string dataStatisticsEventDefinesNameMusicInfo, MusicInfo musicInfo)
+        private static bool Prefix(Il2CppSystem.String dataStatisticsEventDefinesNameMusicInfo, MusicInfo musicInfo)
         {
             var runCond = !musicInfo.uid.StartsWith($"{AlbumManager.Uid}-");
             if (!runCond) Logger.Msg("Blocked sending favorite chart analytics of custom chart.");
@@ -83,7 +85,8 @@ internal class AnalyticsPatch
     [HarmonyPatch(typeof(ThinkingDataPeripheralHelper), nameof(ThinkingDataPeripheralHelper.PostMusicChooseInfo))]
     internal class PostMusicChooseInfoPatch
     {
-        private static bool Prefix(Vector2Int diffValue, string chooseMusicType, string searchName, MusicInfo musicInfo)
+        private static bool Prefix(Vector2Int diffValue, Il2CppSystem.String chooseMusicType,
+            Il2CppSystem.String searchName, MusicInfo musicInfo)
         {
             var runCond = !musicInfo.uid.StartsWith($"{AlbumManager.Uid}-");
             if (!runCond) Logger.Msg("Blocked sending chosen music from search analytics of custom chart.");

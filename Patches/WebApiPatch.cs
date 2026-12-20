@@ -3,7 +3,7 @@ using CustomAlbums.Utilities;
 using HarmonyLib;
 using Il2CppAccount;
 using Il2CppAssets.Scripts.Database;
-using Object = Il2CppSystem.Object;
+using System.Reflection;
 
 namespace CustomAlbums.Patches;
 
@@ -12,20 +12,23 @@ internal class WebApiPatch
     /// <summary>
     ///     Patches the SendToUrl method to not attempt to send stats or high scores of custom charts to the official server.
     /// </summary>
-    [HarmonyPatch(typeof(GameAccountSystem), nameof(GameAccountSystem.SendToUrl))]
+    [HarmonyPatch]
     internal class SendToUrlPatch
     {
         private static readonly Logger Logger = new("WebApiPatch");
 
-        private static bool Prefix(string url, string method,
-            Il2CppSystem.Collections.Generic.Dictionary<string, Object> datas)
+        private static MethodBase TargetMethod() =>
+            Il2CppExtensions.GetGeneratedMethod(typeof(GameAccountSystem), nameof(GameAccountSystem.SendToUrl));
+
+        private static bool Prefix(Il2CppSystem.String url, Il2CppSystem.String method,
+            Il2CppSystem.Collections.Generic.Dictionary<Il2CppSystem.String, Il2CppSystem.IObject> datas)
         {
-            switch (url)
+            switch ((string)url)
             {
                 case "statistics/pc-play-statistics-feedback":
-                    if (datas["music_uid"].ToString().StartsWith($"{AlbumManager.Uid}"))
+                    if (datas.get_Item("music_uid").ToString().StartsWith($"{AlbumManager.Uid}"))
                     {
-                        Logger.Msg("Blocked play feedback upload: " + datas["music_uid"].ToString());
+                        Logger.Msg("Blocked play feedback upload: " + datas.get_Item("music_uid").ToString());
                         return false;
                     }
 

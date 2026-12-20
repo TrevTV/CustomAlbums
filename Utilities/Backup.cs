@@ -56,8 +56,8 @@ internal class Backup
                     wroteFile = true;
                     break;
 
-                case Il2CppStructArray<byte> ilBytes:
-                    File.WriteAllBytes(filePath, ilBytes);
+                case Il2CppArrayRank1<Il2CppSystem.Byte> ilBytes:
+                    File.WriteAllBytes(filePath, ilBytes.Select(b => (byte)b).ToArray());
                     wroteFile = true;
                     break;
 
@@ -133,12 +133,12 @@ internal class Backup
     }
 
     private static Dictionary<string, JsonObject> ToJsonDict(
-        Il2CppSystem.Collections.Generic.Dictionary<string, IData> dataList)
+        Il2CppSystem.Collections.Generic.Dictionary<Il2CppSystem.String, IData> dataList)
     {
         var dictionary = new Dictionary<string, JsonObject>();
-        foreach (var keyValuePair in dataList)
+        foreach (var keyValuePair in dataList.Enumerate())
         {
-            var singletonDataObject = keyValuePair.Value?.TryCast<SingletonDataObject>();
+            var singletonDataObject = keyValuePair.Value as SingletonDataObject;
             if (singletonDataObject != null)
                 dictionary.Add(keyValuePair.Key, Json.Deserialize<JsonObject>(singletonDataObject.ToJson()));
         }

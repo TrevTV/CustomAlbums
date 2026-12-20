@@ -43,8 +43,8 @@ internal class ChartDialogPatch
             // Set this here to avoid repeatedly checking a dictionary
             PlayDialogAnimPatch.DialogEvents =
                 PlayDialogAnimPatch.CurrentStageInfo.dialogEvents.ContainsKey(PlayDialogAnimPatch.CurrentLanguage)
-                    ? PlayDialogAnimPatch.CurrentStageInfo.dialogEvents[PlayDialogAnimPatch.CurrentLanguage]
-                    : PlayDialogAnimPatch.CurrentStageInfo.dialogEvents["English"];
+                    ? PlayDialogAnimPatch.CurrentStageInfo.dialogEvents.get_Item(PlayDialogAnimPatch.CurrentLanguage)
+                    : PlayDialogAnimPatch.CurrentStageInfo.dialogEvents.get_Item("English");
         }
     }
 
@@ -67,7 +67,7 @@ internal class ChartDialogPatch
         {
             if (!HasVersion2 || DialogEvents == null) return;
 
-            __instance.m_BgImg.color = DialogEvents[Index++].bgColor;
+            __instance.m_BgImg.color = DialogEvents.get_Item(Index++).bgColor;
         }
     }
 }

@@ -37,7 +37,7 @@ internal class SceneEggPatch
     [HarmonyPatch(typeof(SceneEggAbstractController), nameof(SceneEggAbstractController.SceneEggHandle))]
     internal class ControllerPatch
     {
-        private static void Prefix(Il2CppSystem.Collections.Generic.List<int> sceneEggIdsBuffer)
+        private static void Prefix(Il2CppSystem.Collections.Generic.List<Il2CppSystem.Int32> sceneEggIdsBuffer)
         {
             // Return if there are no scene eggs or if the scene eggs have special logic
             if (IgnoreSceneEggs(out var album, SceneEggs.None, SceneEggs.Christmas, SceneEggs.BadApple)) return;
@@ -48,7 +48,7 @@ internal class SceneEggPatch
 
             // Removes all scene eggs from the buffer that are not the one that was added
             // This prevents a hierarchical issue where character choice would be used over chart choice
-            sceneEggIdsBuffer.RemoveAll((Il2CppSystem.Predicate<int>)(eggId => eggId != (int)album.Info.SceneEgg));
+            sceneEggIdsBuffer.RemoveAll((Il2CppSystem.Predicate<Il2CppSystem.Int32>)(eggId => (int)eggId != (int)album.Info.SceneEgg));
         }
     }
 
@@ -58,16 +58,16 @@ internal class SceneEggPatch
     [HarmonyPatch(typeof(GameMusicScene), nameof(GameMusicScene.SceneFestival))]
     internal class SceneFestivalPatch
     {
-        private static bool Prefix(string sceneFestivalName, ref string __result)
+        private static bool Prefix(Il2CppSystem.String sceneFestivalName, ref Il2CppSystem.String __result)
         {
             // If the scene is not scene_05 or scene_08 then there is no Christmas
-            if (sceneFestivalName != "scene_05") return true;
+            if ((string)sceneFestivalName != "scene_05") return true;
 
             // Ignore the actual SceneEggs
             if (IgnoreSceneEggs(out _, SceneEggs.Arknights, SceneEggs.Cytus, SceneEggs.None,
                     SceneEggs.Queen, SceneEggs.Touhou, SceneEggs.Wacca, SceneEggs.Miku, SceneEggs.BadApple, SceneEggs.RinLen, SceneEggs.BlueArchive)) return true;
 
-            if (sceneFestivalName == "scene_05") __result = "scene_05_christmas";
+            if ((string)sceneFestivalName == "scene_05") __result = "scene_05_christmas";
             return false;
         }
     }
@@ -78,10 +78,13 @@ internal class SceneEggPatch
     [HarmonyPatch(typeof(Boss), nameof(Boss.BossFestival))]
     internal class BossFestivalPatch
     {
-        private static bool Prefix(string bossFestivalName, ref string __result)
+        // Boss.BossFestival shares its native code with a BOSSInfo method, so patching it crashes when that one runs
+        private static bool Prepare() => false;
+
+        private static bool Prefix(Il2CppSystem.String bossFestivalName, ref Il2CppSystem.String __result)
         {
             // If the boss is not 0501_boss then there is no Christmas
-            if (bossFestivalName != "0501_boss") return true;
+            if ((string)bossFestivalName != "0501_boss") return true;
             if (IgnoreSceneEggs(out _, SceneEggs.Arknights, SceneEggs.Cytus, SceneEggs.None,
                     SceneEggs.Queen, SceneEggs.Touhou, SceneEggs.Wacca, SceneEggs.Miku, SceneEggs.BadApple, SceneEggs.RinLen, SceneEggs.BlueArchive)) return true;
 
@@ -119,9 +122,10 @@ internal class SceneEggPatch
     [HarmonyPatch(typeof(DBMusicTagDefine), nameof(DBMusicTagDefine.IsRinLenEggSong))]
     internal class RinLenPatch
     {
-        private static void Postfix(string uid, ref bool __result)
+        private static void Postfix(Il2CppSystem.String uid, ref Il2CppSystem.Boolean __result)
         {
-            if (uid.StartsWith($"{AlbumManager.Uid}-") && AlbumManager.GetByUid(uid).Info.SceneEgg is SceneEggs.RinLen)
+            string uidStr = uid;
+            if (uidStr.StartsWith($"{AlbumManager.Uid}-") && AlbumManager.GetByUid(uidStr).Info.SceneEgg is SceneEggs.RinLen)
                 __result = true;
         }
     }

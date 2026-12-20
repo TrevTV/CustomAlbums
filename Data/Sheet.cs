@@ -77,12 +77,12 @@ public class Sheet
                 talkFile.Remove("version");
                 var dict = Json
                     .Il2CppJsonDeserialize<
-                        Il2CppSystem.Collections.Generic.Dictionary<string,
+                        Il2CppSystem.Collections.Generic.Dictionary<Il2CppSystem.String,
                             Il2CppSystem.Collections.Generic.List<GameDialogArgs>>>(talkFile.ToJsonString());
                 stageInfo.dialogEvents =
-                    new Il2CppSystem.Collections.Generic.Dictionary<string,
+                    new Il2CppSystem.Collections.Generic.Dictionary<Il2CppSystem.String,
                         Il2CppSystem.Collections.Generic.List<GameDialogArgs>>();
-                foreach (var dialogEvent in dict) stageInfo.dialogEvents.Add(dialogEvent.Key, dialogEvent.Value);
+                foreach (var dialogEvent in dict.Enumerate()) stageInfo.dialogEvents.Add(dialogEvent.Key, dialogEvent.Value);
             }
         }
 

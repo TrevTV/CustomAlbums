@@ -1,5 +1,6 @@
 ﻿using CustomAlbums.Data;
 using CustomAlbums.Utilities;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using Il2CppAssets.Scripts.PeroTools.Commons;
 using Il2CppAssets.Scripts.PeroTools.Managers;
 using NAudio.Vorbis;
@@ -61,7 +62,7 @@ public static class AudioManager
             var sampleArray = new float[Math.Min(AsyncReadSpeed, remainingSamples)];
             var readCount = mp3.ReadSamples(sampleArray, 0, sampleArray.Length);
 
-            audioClip.SetData(sampleArray, index / mp3.Channels);
+            audioClip.SetData(Il2CppArrayRank1.CreateUnmanaged<Il2CppSystem.Single, float>(sampleArray), index / mp3.Channels);
 
             index += readCount;
             remainingSamples -= readCount;
@@ -115,7 +116,7 @@ public static class AudioManager
 
             try
             {
-                audioClip.SetData(sampleArray, index / ogg.WaveFormat.Channels);
+                audioClip.SetData(Il2CppArrayRank1.CreateUnmanaged<Il2CppSystem.Single, float>(sampleArray), index / ogg.WaveFormat.Channels);
             }
             catch (Exception e)
             {
@@ -154,10 +155,11 @@ public static class AudioManager
         return audioClip;
     }
 
-    private static Coroutine CreateCoroutine(Il2CppSystem.Func<bool> update)
+    private static Coroutine CreateCoroutine(Func<bool> update)
     {
+        // failTime and failCallback are the game's defaults; v2 doesn't keep default parameter values
         return SingletonMonoBehaviour<CoroutineManager>.instance.StartCoroutine(
-            new Action(delegate { }), update);
+            new Action(delegate { }), new Func<Il2CppSystem.Boolean>(() => update()), -1f, null);
     }
 
     /// <summary>

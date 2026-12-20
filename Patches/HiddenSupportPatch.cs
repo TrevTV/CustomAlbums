@@ -28,7 +28,7 @@ internal class HiddenSupportPatch
             if (!touhouList.Contains(uid))
             {
                 touhouList.Add(uid);
-                var newTouhouArray = new Il2CppStringArray(touhouList.Count);
+                var newTouhouArray = new Il2CppArrayRank1<Il2CppSystem.String>(touhouList.Count);
                 for (var i = 0; i < touhouList.Count; i++) newTouhouArray[i] = touhouList[i];
                 DBMusicTagDefine.s_BarrageModeSongUid = newTouhouArray;
             }
@@ -43,7 +43,7 @@ internal class HiddenSupportPatch
             if (!hiddenList.Contains(uid))
             {
                 hiddenList.Add(uid);
-                var newHiddenArray = new Il2CppStringArray(hiddenList.Count);
+                var newHiddenArray = new Il2CppArrayRank1<Il2CppSystem.String>(hiddenList.Count);
                 for (var i = 0; i < hiddenList.Count; i++) newHiddenArray[i] = hiddenList[i];
                 DBMusicTagDefine.s_HiddenLocal = newHiddenArray;
             }
@@ -65,7 +65,7 @@ internal class HiddenSupportPatch
                             : album.Info.HideBmsDifficulty.ParseAsInt(),
                         4,
                         $"{album.AlbumName}_map4",
-                        new Func<bool>(() => instance.IsInvokeHideBms(uid))
+                        (Il2CppSystem.Func<Il2CppSystem.Boolean>)new Func<Il2CppSystem.Boolean>(() => instance.IsInvokeHideBms(uid))
                     ));
 
             if (!instance.m_ConfigHideMusic.m_HideMusicObjectMapping.ContainsKey(uid))
@@ -81,7 +81,7 @@ internal class HiddenSupportPatch
                         _ => (int)HiddenInvokeType.None
                     }
                 };
-                instance.m_ConfigHideMusic.m_HideMusicObjectMapping[uid] = hideMusicInfo;
+                instance.m_ConfigHideMusic.m_HideMusicObjectMapping.set_Item(uid, hideMusicInfo);
             }
         }
     }
@@ -94,7 +94,7 @@ internal class HiddenSupportPatch
             foreach (var s in DBMusicTagDefine.s_HiddenLocal) hiddenList.Add(s);
             if (hiddenList.Remove(uid))
             {
-                var newHiddenArray = new Il2CppStringArray(hiddenList.Count);
+                var newHiddenArray = new Il2CppArrayRank1<Il2CppSystem.String>(hiddenList.Count);
                 for (var i = 0; i < hiddenList.Count; i++) newHiddenArray[i] = hiddenList[i];
                 DBMusicTagDefine.s_HiddenLocal = newHiddenArray;
             }
@@ -107,7 +107,7 @@ internal class HiddenSupportPatch
         foreach (var s in DBMusicTagDefine.s_BarrageModeSongUid) touhouList.Add(s);
         if (touhouList.Remove(uid))
         {
-            var newTouhouArray = new Il2CppStringArray(touhouList.Count);
+            var newTouhouArray = new Il2CppArrayRank1<Il2CppSystem.String>(touhouList.Count);
             for (var i = 0; i < touhouList.Count; i++) newTouhouArray[i] = touhouList[i];
             DBMusicTagDefine.s_BarrageModeSongUid = newTouhouArray;
         }
@@ -142,7 +142,7 @@ internal class HiddenSupportPatch
                 // Quick check for Touhou charts
                 if (value.HasDifficulty(5))
                 {
-                    var newTouhouArray = new Il2CppStringArray(DBMusicTagDefine.s_BarrageModeSongUid.Length + 1);
+                    var newTouhouArray = new Il2CppArrayRank1<Il2CppSystem.String>(DBMusicTagDefine.s_BarrageModeSongUid.Length + 1);
                     for (var i = 0; i < DBMusicTagDefine.s_BarrageModeSongUid.Length; i++)
                         newTouhouArray[i] = DBMusicTagDefine.s_BarrageModeSongUid[i];
                     newTouhouArray[^1] = value.Uid;
@@ -162,7 +162,7 @@ internal class HiddenSupportPatch
                             : value.Info.HideBmsDifficulty.ParseAsInt(),
                         4,
                         $"{key}_map4",
-                        new Func<bool>(() => __instance.IsInvokeHideBms(albumUid))
+                        (Il2CppSystem.Func<Il2CppSystem.Boolean>)new Func<Il2CppSystem.Boolean>(() => __instance.IsInvokeHideBms(albumUid))
                     ));
 
                 // Add chart to the appropriate list for their hidden type
@@ -178,7 +178,7 @@ internal class HiddenSupportPatch
                     }
                 };
 
-                __instance.m_ConfigHideMusic.m_HideMusicObjectMapping[albumUid] = hideMusicInfo;
+                __instance.m_ConfigHideMusic.m_HideMusicObjectMapping.set_Item(albumUid, hideMusicInfo);
             }
 
             HasUpdate = false;
@@ -198,8 +198,8 @@ internal class HiddenSupportPatch
             if (!musicInfo.uid.StartsWith($"{AlbumManager.Uid}-") ||
                 !LoadedHiddens.Contains(musicInfo.uid)) return true;
 
-            var hideBms = __instance.m_HideBmsInfos[musicInfo.uid];
-            __instance.m_IsInvokeHideDic[hideBms.uid] = true;
+            var hideBms = __instance.m_HideBmsInfos.get_Item(musicInfo.uid);
+            __instance.m_IsInvokeHideDic.set_Item(hideBms.uid, true);
 
             if (!hideBms.extraCondition.Invoke()) return false;
 
@@ -216,7 +216,7 @@ internal class HiddenSupportPatch
             }
 
             SpecialSongManager.onTriggerHideBmsEvent?.Invoke();
-            if (album.Info.HideBmsMode == "PRESS") Singleton<EventManager>.instance.Invoke("UI/OnSpecialsMusic");
+            if (album.Info.HideBmsMode == "PRESS") Singleton<EventManager>.instance.Invoke("UI/OnSpecialsMusic", Array.Empty<Il2CppSystem.IObject>());
             return false;
         }
 
@@ -234,15 +234,15 @@ internal class HiddenSupportPatch
                 targetDifficulty = 2;
 
                 // Disable the other difficulty options
-                info.AddMaskValue("difficulty1", "0");
-                info.AddMaskValue("difficulty3", "0");
+                info.AddMaskValue("difficulty1", (Il2CppSystem.String)"0");
+                info.AddMaskValue("difficulty3", (Il2CppSystem.String)"0");
             }
 
             var difficultyToHide = "difficulty" + targetDifficulty;
             var levelDesignToHide = "levelDesigner" + targetDifficulty;
             var difficulty = "?";
             var levelDesignStr = info.levelDesigner;
-            switch (hideBms.m_HideDiff)
+            switch ((int)hideBms.m_HideDiff)
             {
                 case 1:
                     difficulty = info.difficulty1;
@@ -266,7 +266,7 @@ internal class HiddenSupportPatch
                     break;
             }
 
-            info.AddMaskValue(difficultyToHide, difficulty);
+            info.AddMaskValue(difficultyToHide, (Il2CppSystem.String)difficulty);
             info.AddMaskValue(levelDesignToHide, levelDesignStr);
             info.SetDifficulty(targetDifficulty, hideBms.m_HideDiff);
         }
@@ -284,13 +284,13 @@ internal class HiddenSupportPatch
         {
             if (!HasUpdate) return;
 
-            Il2CppSystem.Collections.Generic.List<string> newHiddenAlbums = new();
+            Il2CppSystem.Collections.Generic.List<Il2CppSystem.String> newHiddenAlbums = new();
             foreach (var (_, value) in AlbumManager.LoadedAlbums)
                 if (value.HasDifficulty(DifficultyDefine.hide) && LoadedHiddens.Add(value.Uid))
                     newHiddenAlbums.Add(value.Uid);
 
             var newHiddenArray =
-                new Il2CppStringArray(DBMusicTagDefine.s_HiddenLocal.Length + newHiddenAlbums.Count);
+                new Il2CppArrayRank1<Il2CppSystem.String>(DBMusicTagDefine.s_HiddenLocal.Length + newHiddenAlbums.Count);
 
             // copying s_HiddenLocal to newHiddenArray                 
             for (var i = 0; i < DBMusicTagDefine.s_HiddenLocal.Length; ++i)
@@ -298,7 +298,7 @@ internal class HiddenSupportPatch
 
             // adding all new charts to newHiddenArray
             for (var i = 0; i < newHiddenAlbums.Count; i++)
-                newHiddenArray[i + DBMusicTagDefine.s_HiddenLocal.Length] = newHiddenAlbums[i];
+                newHiddenArray[i + DBMusicTagDefine.s_HiddenLocal.Length] = newHiddenAlbums.get_Item(i);
 
             // setting the local hidden data to our new one that has custom charts
             DBMusicTagDefine.s_HiddenLocal = newHiddenArray;

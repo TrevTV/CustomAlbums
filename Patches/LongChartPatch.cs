@@ -12,6 +12,6 @@ internal class LongChartPatch
 {
     private static void Prefix(FixUpdateTimer __instance)
     {
-        if (__instance.totalTick is >= 24000 and < int.MaxValue) __instance.totalTick = int.MaxValue;
+        if ((int)__instance.totalTick is >= 24000 and < int.MaxValue) __instance.totalTick = int.MaxValue;
     }
 }

@@ -11,17 +11,17 @@ public class Talk
     public Il2CppSystem.Collections.Generic.List<GameDialogArgs> Japanese { get; set; }
     public Il2CppSystem.Collections.Generic.List<GameDialogArgs> Korean { get; set; }
 
-    public Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Collections.Generic.List<GameDialogArgs>>.
+    public Il2CppSystem.Collections.Generic.Dictionary<Il2CppSystem.String, Il2CppSystem.Collections.Generic.List<GameDialogArgs>>.
         Enumerator GetEnumerator()
     {
         var dict =
-            new Il2CppSystem.Collections.Generic.Dictionary<string,
+            new Il2CppSystem.Collections.Generic.Dictionary<Il2CppSystem.String,
                 Il2CppSystem.Collections.Generic.List<GameDialogArgs>>(5);
-        dict["English"] = English;
-        dict["ChineseS"] = ChineseS;
-        dict["ChineseT"] = ChineseT;
-        dict["Japanese"] = Japanese;
-        dict["Korean"] = Korean;
+        dict.set_Item("English", English);
+        dict.set_Item("ChineseS", ChineseS);
+        dict.set_Item("ChineseT", ChineseT);
+        dict.set_Item("Japanese", Japanese);
+        dict.set_Item("Korean", Korean);
         return dict.GetEnumerator();
     }
 }

@@ -1,6 +1,4 @@
-﻿using Il2CppInterop.Runtime;
-
-namespace CustomAlbums.Utilities;
+﻿namespace CustomAlbums.Utilities;
 
 public class Interop
 {
@@ -10,9 +8,9 @@ public class Interop
     /// </summary>
     /// <typeparam name="T">An Il2CppSystem.TypeValue type</typeparam>
     /// <returns>A new object of type T</returns>
-    public static T CreateTypeValue<T>()
+    public static T CreateTypeValue<T>() where T : struct
     {
-        return (T)Activator.CreateInstance(typeof(T),
-            IL2CPP.il2cpp_object_new(Il2CppClassPointerStore<T>.NativeClassPtr));
+        // Value types are plain structs in Il2CppInterop v2
+        return default;
     }
 }

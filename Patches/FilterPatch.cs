@@ -1,4 +1,5 @@
 using CustomAlbums.Managers;
+using CustomAlbums.Utilities;
 using HarmonyLib;
 using Il2Cpp;
 using Il2CppAssets.Scripts.Database;
@@ -25,10 +26,10 @@ internal class FilterPatch
             {
                 var diffStr = i switch
                 {
-                    1 => musicInfo.difficulty1,
-                    2 => musicInfo.difficulty2,
-                    3 => musicInfo.difficulty3,
-                    4 => musicInfo.difficulty4,
+                    1 => (string)musicInfo.difficulty1,
+                    2 => (string)musicInfo.difficulty2,
+                    3 => (string)musicInfo.difficulty3,
+                    4 => (string)musicInfo.difficulty4,
                     _ => "0"
                 };
 
@@ -42,23 +43,25 @@ internal class FilterPatch
             return foundMatchingStar && allMeet;
         }
 
-        private static void Postfix(Il2CppSystem.Collections.Generic.List<MusicInfo> buffer, int difficultyIndex)
+        private static void Postfix(Il2CppSystem.Collections.Generic.List<MusicInfo> buffer,
+            Il2CppSystem.Int32 difficultyIndex)
         {
             var filter = MusicTagHelper.GetAdditionalConditions();
-            if (filter == DifficultyFilterDefines.All) return;
+            if (filter.Is(DifficultyFilterDefines.All)) return;
 
             // Iterate backward to safely remove elements
             for (var i = buffer.Count - 1; i >= 0; i--)
             {
-                var musicInfo = buffer[i];
+                var musicInfo = buffer.get_Item(i);
                 if (!musicInfo.uid.StartsWith($"{AlbumManager.Uid}-")) continue;
 
                 var albumName = AlbumManager.GetAlbumNameFromUid(musicInfo.uid);
                 var remove = false;
 
+                // Il2Cpp enums are structs in v2, so they can't be switch constants
                 switch (filter)
                 {
-                    case DifficultyFilterDefines.NoClear:
+                    case var _ when filter.Is(DifficultyFilterDefines.NoClear):
                         remove = AllMatchingMeetCondition(albumName, musicInfo, difficultyIndex, (album, slot) =>
                         {
                             return SaveManager.SaveData.Highest.TryGetValue(album, out var highest)
@@ -66,7 +69,7 @@ internal class FilterPatch
                         });
                         break;
 
-                    case DifficultyFilterDefines.NoFullCombo:
+                    case var _ when filter.Is(DifficultyFilterDefines.NoFullCombo):
                         remove = AllMatchingMeetCondition(albumName, musicInfo, difficultyIndex, (album, slot) =>
                         {
                             return SaveManager.SaveData.FullCombo.TryGetValue(album, out var fcs)
@@ -74,7 +77,7 @@ internal class FilterPatch
                         });
                         break;
 
-                    case DifficultyFilterDefines.NoRankS:
+                    case var _ when filter.Is(DifficultyFilterDefines.NoRankS):
                         remove = AllMatchingMeetCondition(albumName, musicInfo, difficultyIndex, (album, slot) =>
                         {
                             return SaveManager.SaveData.Highest.TryGetValue(album, out var highest)
@@ -83,7 +86,7 @@ internal class FilterPatch
                         });
                         break;
 
-                    case DifficultyFilterDefines.NoAllPerfect:
+                    case var _ when filter.Is(DifficultyFilterDefines.NoAllPerfect):
                         remove = AllMatchingMeetCondition(albumName, musicInfo, difficultyIndex, (album, slot) =>
                         {
                             return SaveManager.SaveData.Highest.TryGetValue(album, out var highest)
@@ -92,7 +95,7 @@ internal class FilterPatch
                         });
                         break;
 
-                    case DifficultyFilterDefines.NoLevelAchievement:
+                    case var _ when filter.Is(DifficultyFilterDefines.NoLevelAchievement):
                         break;
                 }
 

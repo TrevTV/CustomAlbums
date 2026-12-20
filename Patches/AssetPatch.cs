@@ -72,7 +72,7 @@ internal class AssetPatch
     {
         AssetHandler.Add("albums", (assetName, assetPtr, _) =>
         {
-            var jsonArray = Json.Deserialize<JsonArray>(new TextAsset(assetPtr).text);
+            var jsonArray = Json.Deserialize<JsonArray>(new TextAsset((ObjectPointer)assetPtr).text);
 
             // adds the CustomAlbums "dlc" to the game
             jsonArray.Add(new
@@ -131,7 +131,7 @@ internal class AssetPatch
                 jsonArray.Add(customChartJson);
 
                 // Configure the searchtaginfo
-                var config = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigMusicSearchTag>();
+                var config = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigMusicSearchTag>(-1);
                 var searchTag = new MusicSearchTagInfo
                 {
                     uid = customChartJson.uid,
@@ -144,7 +144,7 @@ internal class AssetPatch
                 if (!string.IsNullOrEmpty(albumInfo.NameRomanized)) tags.Add(albumInfo.NameRomanized);
                 for (var i = 0; i < tags.Count; i++) tags[i] = tags[i].ToLower();
 
-                searchTag.tag = new Il2CppStringArray(tags.ToArray());
+                searchTag.tag = tags.ToIl2CppArray();
 
                 // Add it to the game
                 config.m_Dictionary.Add(searchTag.uid, searchTag);
@@ -163,7 +163,7 @@ internal class AssetPatch
 
         AssetHandler.Add("albums_", (assetName, assetPtr, language) =>
         {
-            var jsonArray = Json.Deserialize<JsonArray>(new TextAsset(assetPtr).text);
+            var jsonArray = Json.Deserialize<JsonArray>(new TextAsset((ObjectPointer)assetPtr).text);
 
             // Adds the correct language for the "Custom Albums" album
             jsonArray.Add(new
@@ -254,7 +254,7 @@ internal class AssetPatch
     internal static unsafe void AttachHook()
     {
         var loadFromNameMethod = AccessTools.Method(typeof(ResourcesManager),
-            nameof(ResourcesManager.LoadFromName), new[] { typeof(string) },
+            nameof(ResourcesManager.LoadFromName), new[] { typeof(Il2CppSystem.String) },
             new[] { typeof(TextAsset) });
 
         if (loadFromNameMethod is null)
@@ -267,8 +267,12 @@ internal class AssetPatch
         // AttachHook should only be run once; create the handler
         InitializeHandler();
 
-        var loadFromNamePointer = *(IntPtr*)(IntPtr)Il2CppInteropUtils
-            .GetIl2CppMethodInfoPointerFieldForGeneratedMethod(loadFromNameMethod).GetValue(null)!;
+        // v2 stores the generic definition; hook the TextAsset instantiation like v1 did
+        var loadFromNameDefinition = (IntPtr)Il2CppInternalsAccess
+            .GetIl2CppMethodInfoPointerFieldForGeneratedMethod(loadFromNameMethod)!.GetValue(null)!;
+        var loadFromNameInflated = GenerationInternals.GetIl2CppGenericInstanceMethod(loadFromNameDefinition,
+            Il2CppType.GetClassPointer<ResourcesManager>(), Il2CppType.GetClassPointer<TextAsset>());
+        var loadFromNamePointer = *(IntPtr*)loadFromNameInflated;
 
         // Create a pointer for our new method to be called instead
         // This is Cdecl because this is going to be called in an unmanaged context
@@ -298,7 +302,7 @@ internal class AssetPatch
     {
         // Retrieve the pointer of the asset and the name of the asset
         var assetPtr = Hook.Trampoline(instance, assetNamePtr, nativeMethodInfo);
-        var assetName = IL2CPP.Il2CppStringToManaged(assetNamePtr) ?? string.Empty;
+        var assetName = (string)(Il2CppSystem.String)Il2CppObjectPool.Get(assetNamePtr) ?? string.Empty;
 
         Logger.Msg($"Loading {assetName}!");
 

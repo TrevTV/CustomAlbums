@@ -59,7 +59,7 @@ internal static class HotReloadManager
 
     private static MusicExInfo CreateMusicExInfo(Album album)
     {
-        var changedDiff = new Il2CppStructArray<int>(5)
+        var changedDiff = new Il2CppArrayRank1<Il2CppSystem.Int32>(5)
         {
             [0] = 1, // Easy
             [1] = 2, // Hard
@@ -111,7 +111,7 @@ internal static class HotReloadManager
                 Logger.Msg($"Adding {album.AlbumName} (UID: {uid})");
             }
 
-            var masterAlbums = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigAlbums>();
+            var masterAlbums = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigAlbums>(-1);
             var albumsInfo = masterAlbums?.GetAlbumsInfoByUid(AlbumManager.MusicPackage);
             var globalAlbumConfig = albumsInfo != null
                 ? Singleton<ConfigManager>.instance.GetConfigObject<DBConfigALBUM>(albumsInfo.albumJsonIndex)
@@ -170,7 +170,7 @@ internal static class HotReloadManager
                         BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (localDicProp != null)
                     if (localDicProp.GetValue(globalAlbumConfig) is
-                        Il2CppSystem.Collections.Generic.Dictionary<int, DBConfigLocalALBUM> globalLocalDic)
+                        Il2CppSystem.Collections.Generic.Dictionary<Il2CppSystem.Int32, DBConfigLocalALBUM> globalLocalDic)
                     {
                         globalLocalDic.Clear();
                         for (var i = 0; i <= 15; i++)
@@ -186,9 +186,9 @@ internal static class HotReloadManager
                 var newMusicInfoList = new Il2CppSystem.Collections.Generic.List<MusicInfo>();
                 globalAlbumConfig.GetAllMusicInfo(newMusicInfoList);
                 var idx = 0;
-                foreach (var m in newMusicInfoList)
+                foreach (var m in newMusicInfoList.Enumerate())
                 {
-                    var uidSplit = m.uid.Split('-');
+                    var uidSplit = ((string)m.uid).Split('-');
                     if (uidSplit.Length < 2)
                     {
                         idx++;
@@ -249,7 +249,7 @@ internal static class HotReloadManager
                             if (allMusicTag.m_MusicUids.Pointer != dhColPtr)
                                 allMusicTag.m_MusicUids.Add(uid);
                         if (allMusicTag.m_DisplayMusicUids != null)
-                            foreach (var d in allMusicTag.m_DisplayMusicUids)
+                            foreach (var d in allMusicTag.m_DisplayMusicUids.Enumerate())
                                 if (d.musicUids != null && !d.musicUids.Contains(uid))
                                     if (d.musicUids.Pointer != dhColPtr)
                                         d.musicUids.Add(uid);
@@ -263,7 +263,7 @@ internal static class HotReloadManager
                 // Inject search tags into ConfigManager
                 try
                 {
-                    var config = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigMusicSearchTag>();
+                    var config = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigMusicSearchTag>(-1);
                     var searchTag = new MusicSearchTagInfo
                     {
                         uid = uid,
@@ -274,7 +274,7 @@ internal static class HotReloadManager
                     if (albumInfo.SearchTags != null) tags.AddRange(albumInfo.SearchTags);
                     if (!string.IsNullOrEmpty(albumInfo.NameRomanized)) tags.Add(albumInfo.NameRomanized);
                     for (var i = 0; i < tags.Count; i++) tags[i] = tags[i].ToLower();
-                    searchTag.tag = new Il2CppStringArray(tags.ToArray());
+                    searchTag.tag = tags.ToIl2CppArray();
 
                     if (!config.m_Dictionary.ContainsKey(uid))
                     {
@@ -376,13 +376,13 @@ internal static class HotReloadManager
                         if (allMusicInfo != null && allMusicInfo.ContainsKey(uid)) allMusicInfo.Remove(uid);
 
                         if (GlobalDataBase.s_DbMusicTag.m_AllAlbumTagData != null)
-                            foreach (var tag in GlobalDataBase.s_DbMusicTag.m_AllAlbumTagData)
+                            foreach (var tag in GlobalDataBase.s_DbMusicTag.m_AllAlbumTagData.Enumerate())
                             {
                                 var tagInfo = tag.Value;
                                 if (tagInfo.m_MusicUids != null && tagInfo.m_MusicUids.Contains(uid))
                                     tagInfo.m_MusicUids.Remove(uid);
                                 if (tagInfo.m_DisplayMusicUids != null)
-                                    foreach (var d in tagInfo.m_DisplayMusicUids)
+                                    foreach (var d in tagInfo.m_DisplayMusicUids.Enumerate())
                                         if (d.musicUids != null && d.musicUids.Contains(uid))
                                             d.musicUids.Remove(uid);
                             }
@@ -395,11 +395,11 @@ internal static class HotReloadManager
                     // Remove from ConfigManager
                     try
                     {
-                        var config = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigMusicSearchTag>();
+                        var config = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigMusicSearchTag>(-1);
                         if (config != null)
                             if (config.m_Dictionary.ContainsKey(uid))
                             {
-                                var tagInfo = config.m_Dictionary[uid];
+                                var tagInfo = config.m_Dictionary.get_Item(uid);
                                 config.m_Dictionary.Remove(uid);
                                 config.list.Remove(tagInfo);
                             }
@@ -446,7 +446,7 @@ internal static class HotReloadManager
                 }
 
                 if (existingTag.m_DisplayMusicUids != null)
-                    foreach (var d in existingTag.m_DisplayMusicUids)
+                    foreach (var d in existingTag.m_DisplayMusicUids.Enumerate())
                         if (d.musicUids != null)
                         {
                             d.musicUids.Clear();
@@ -679,11 +679,12 @@ internal static class HotReloadManager
     [HarmonyPatch(typeof(DBMusicTag), nameof(DBMusicTag.GetMusicInfoFromAll))]
     internal static class GetMusicInfoFromAllPatch
     {
-        private static void Postfix(string musicUid, ref MusicInfo __result)
+        private static void Postfix(Il2CppSystem.String musicUid, ref MusicInfo __result)
         {
-            if (string.IsNullOrEmpty(musicUid)) return;
+            string uid = musicUid;
+            if (string.IsNullOrEmpty(uid)) return;
 
-            if (HotLoadedMusicInfos.TryGetValue(musicUid, out var hotMusicInfo)) __result = hotMusicInfo;
+            if (HotLoadedMusicInfos.TryGetValue(uid, out var hotMusicInfo)) __result = hotMusicInfo;
         }
     }
 

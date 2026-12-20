@@ -325,7 +325,7 @@ public class Bms
         // NOTE: PPG has officially gone mad. The new scene 12 does not appear in the scene list, so we can't really use the scene list anymore.
         Span<int> sceneSpan = stackalloc int[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
 
-        foreach (var config in NoteDataMananger.instance.noteDatas)
+        foreach (var config in NoteDataMananger.instance.noteDatas.Enumerate())
         {
             // Ignore april fools variants (these are handled elsewhere)
             if (config.IsAprilFools()) continue;
@@ -353,7 +353,7 @@ public class Bms
                 foreach (var scene in sceneSpan)
                 {
                     // Special handling for collectibles in touhou scene
-                    if (config.GetNoteType() is NoteType.Hp or NoteType.Music && scene == 8)
+                    if ((config.GetNoteType().Is(NoteType.Hp) || config.GetNoteType().Is(NoteType.Music)) && scene == 8)
                         continue;
 
                     var sceneSuffix = scene.ToString().PadLeft(2, '0');
@@ -383,15 +383,15 @@ public class Bms
             if (channel.HasFlag(ChannelType.Scene))
                 sceneEvents.Add(new SceneEvent
                 {
-                    time = (Decimal)(float)(decimal)note.Time,
+                    time = ((float)(decimal)note.Time).ToIl2CppDecimal(),
                     uid = $"SceneEvent/{note.Value}"
                 });
             else if (channel.HasFlag(ChannelType.SpBpmDirect) || channel.HasFlag(ChannelType.SpBpmLookup))
                 sceneEvents.Add(new SceneEvent
                 {
-                    time = (Decimal)(float)(decimal)note.Time,
+                    time = ((float)(decimal)note.Time).ToIl2CppDecimal(),
                     uid = "SceneEvent/OnBPMChanged",
-                    value = note.Value
+                    value = (Il2CppSystem.String)note.Value
                 });
         }
 
@@ -480,7 +480,8 @@ public class Bms
 
             // Hold note & masher 
             var holdLength = 0M;
-            var isHold = configData.GetNoteType() is NoteType.Press or NoteType.Mul;
+            var noteType = configData.GetNoteType();
+            var isHold = noteType.Is(NoteType.Press) || noteType.Is(NoteType.Mul);
             if (isHold)
             {
                 if (channelType.HasFlag(ChannelType.SpTapHolds))

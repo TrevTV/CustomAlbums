@@ -35,7 +35,7 @@ internal static class MusicDataManager
         MusicDataList.RemoveAt(0);
 
         // Sort the list
-        MusicDataList.Sort((l, r) => !(r.tick - r.dt - (l.tick - l.dt) > 0) ? 1 : -1);
+        MusicDataList.Sort((l, r) => !(r.tick - r.dt - (l.tick - l.dt) > default(Decimal)) ? 1 : -1);
 
         // Add the placeholder music data back
         MusicDataList.Insert(0, Interop.CreateTypeValue<MusicData>());

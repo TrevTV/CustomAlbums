@@ -4,6 +4,7 @@ using System.Reflection;
 using CustomAlbums.Managers;
 using CustomAlbums.Patches;
 using CustomAlbums.Utilities;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using MelonLoader;
 using MelonLoader.Utils;
 using UnityEngine;
@@ -137,14 +138,14 @@ public class Album
                 using var ms = new MemoryStream();
                 stream.CopyTo(ms);
                 tex = new Texture2D(2, 2, TextureFormat.ARGB32, false);
-                tex.LoadImage(ms.ToArray());
+                ImageConversion.LoadImage(tex, Il2CppArrayRank1.CreateUnmanaged<Il2CppSystem.Byte, byte>(ms.ToArray()));
             }
             else
             {
                 tex = new Texture2D(2, 2);
             }
 
-            _defaultCover = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+            _defaultCover = Sprite.Create(tex, new Rect(0, 0, (int)tex.width, (int)tex.height), new Vector2(0.5f, 0.5f));
             _defaultCover.hideFlags |= HideFlags.DontUnloadUnusedAsset;
             return _defaultCover;
         }
@@ -208,7 +209,7 @@ public class Album
         {
             var texture = DownloadHandlerTexture.GetContent(request);
             texture.wrapMode = TextureWrapMode.MirrorOnce;
-            _cover = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+            _cover = Sprite.Create(texture, new Rect(0, 0, (int)texture.width, (int)texture.height), new Vector2(0.5f, 0.5f));
             _cover.hideFlags |= HideFlags.DontUnloadUnusedAsset;
 
             AssetPatch.UpdateCache($"{AlbumName}_cover", _cover);

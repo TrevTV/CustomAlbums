@@ -17,7 +17,7 @@ internal class MusicTagManagerPatch
     {
         private static void Postfix()
         {
-            var configObject = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigAlbums>();
+            var configObject = Singleton<ConfigManager>.instance.GetConfigObject<DBConfigAlbums>(-1);
             configObject.m_MaxAlbumUid = configObject.count - 3;
         }
     }

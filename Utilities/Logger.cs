@@ -1,5 +1,5 @@
-﻿using System.Drawing;
-using MelonLoader;
+﻿using MelonLoader;
+using MelonLoader.Logging;
 
 namespace CustomAlbums.Utilities;
 
@@ -9,7 +9,7 @@ public class Logger
 
     public Logger(string className)
     {
-        _logger = new MelonLogger.Instance(className, Color.FromArgb(255, 0, 255, 150));
+        _logger = new MelonLogger.Instance(className, ColorARGB.FromArgb(255, 0, 255, 150));
     }
 
     public void Msg(string message, bool verbose = true)

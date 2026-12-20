@@ -12,9 +12,9 @@ internal class MikuSceneSupportPatch
     [HarmonyPatch(typeof(GameMusicScene), nameof(GameMusicScene.SceneFestival))]
     internal class MikuFixPatch
     {
-        private static void Finalizer(string sceneFestivalName, ref string __result)
+        private static void Finalizer(Il2CppSystem.String sceneFestivalName, ref Il2CppSystem.String __result)
         {
-            var subStr = sceneFestivalName[6..];
+            var subStr = ((string)sceneFestivalName)[6..];
 
             if (subStr.Length <= 2 || !subStr.TryParseAsInt(out var sceneIndex)) return;
 
