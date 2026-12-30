@@ -12,7 +12,6 @@ using Il2CppAssets.Scripts.GameCore.HostComponent;
 using Il2CppAssets.Scripts.GameCore.Managers;
 using Il2CppAssets.Scripts.PeroTools.Commons;
 using Il2CppAssets.Scripts.PeroTools.Nice.Interface;
-using Il2CppAssets.Scripts.PeroTools.Platforms.Steam;
 using Il2CppAssets.Scripts.Structs;
 using Il2CppAssets.Scripts.UI.Panels;
 using Il2CppInterop.Common;
@@ -536,7 +535,9 @@ internal static class SavePatch
     // HACKS SECTION - TODO: Remove all the methods below once we don't put data into the official game at all
     //
 
-    [HarmonyPatch(typeof(SteamSync), nameof(SteamSync.SaveLocal))]
+    #region PC-only (these are manually patched inside Main)
+
+    // typeof(SteamSync), nameof(SteamSync.SaveLocal)
     internal class SaveLocalPatch
     {
         private static bool BackedUp { get; set; }
@@ -560,7 +561,7 @@ internal static class SavePatch
         }
     }
 
-    [HarmonyPatch(typeof(SteamSync), nameof(SteamSync.LoadLocal))]
+    // typeof(SteamSync), nameof(SteamSync.LoadLocal)
     internal class LoadLocalPatch
     {
         private static void Postfix()
@@ -569,6 +570,8 @@ internal static class SavePatch
             if (ModSettings.SavingEnabled) InjectCustomData();
         }
     }
+
+    #endregion
 
     [HarmonyPatch(typeof(GameAccountSystem), nameof(GameAccountSystem.RefreshDatas))]
     internal class RefreshDatasPatch

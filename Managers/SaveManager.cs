@@ -4,12 +4,13 @@ using System.Text.Json;
 using CustomAlbums.Albums;
 using CustomAlbums.Data;
 using CustomAlbums.Utilities;
+using MelonLoader.Utils;
 
 namespace CustomAlbums.Managers;
 
 public class SaveManager
 {
-    private const string SaveLocation = "UserData";
+    private static readonly string SaveLocation = MelonEnvironment.UserDataDirectory;
     internal static Logger Logger = new(nameof(SaveManager));
     public static CustomAlbumsSave SaveData { get; private set; }
     internal static string PreviousScore { get; set; } = "-";

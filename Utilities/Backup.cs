@@ -7,13 +7,14 @@ using Il2CppAssets.Scripts.PeroTools.Commons;
 using Il2CppAssets.Scripts.PeroTools.Nice.Datas;
 using Il2CppAssets.Scripts.PeroTools.Nice.Interface;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using MelonLoader.Utils;
 
 namespace CustomAlbums.Utilities;
 
 internal class Backup
 {
     private static readonly Logger Logger = new(nameof(Backup));
-    private static string BackupPath => Path.Combine(Directory.GetCurrentDirectory(), "UserData/Backups");
+    private static string BackupPath => Path.Combine(MelonEnvironment.UserDataDirectory, "Backups");
     private static string BackupVanilla => Path.Combine(BackupPath, "Vanilla.sav.bak");
     private static string BackupVanillaDebug => Path.Combine(BackupPath, "VanillaDebug.json");
     private static string BackupCustom => Path.Combine(BackupPath, "CustomAlbums.json.bak");
